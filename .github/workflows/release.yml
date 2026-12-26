@@ -26,12 +26,15 @@ jobs:
       - name: Install PyInstaller
         run: python -m pip install pyinstaller
 
-      - name: Validate syntax
-        run: python -m py_compile my_patch.py patcher_app.py
+      - name: Validate syntax and tests
+        run: |
+          python -m py_compile my_patch.py patcher_app.py test_my_patch.py
+          python test_my_patch.py
 
       - name: Build exe with PyInstaller
         run: |
-          python -m PyInstaller --onefile --console `
+          python -m PyInstaller --onefile --console --clean --noupx `
+            --hidden-import my_patch `
             --name "Open_AG_Patcher_Windows_x64" `
             --distpath dist patcher_app.py
 
@@ -75,13 +78,20 @@ jobs:
       - name: Create release with assets
         uses: softprops/action-gh-release@v2
         with:
-          name: ${{ github.ref_name }}
+          name: Open AG Patcher ${{ github.ref_name }} · 自适应版（支持 2.43.1）
           body: |
-            Open AG Patcher · 自研适配版
+            ### 下载与运行
+            - **`Open_AG_Patcher_Windows_x64.exe`**：Windows 双击即用的交互菜单程序（推荐，无需安装 Python）
+            - **`...-src.zip`**：完整源码包
 
-            - `Open_AG_Patcher_Windows_x64.exe`：双击运行的交互菜单程序（推荐）
-            - `...-src.zip`：源码包
+            ### 本版特性
+            - 已本机实测 **Antigravity 2.43.1**（Windows `language_server.exe`）
+            - 指令结构自适应匹配栈槽偏移（兼容 2.40 `0x90`、2.41.1/2.42 `0x88`、2.43.1 `0x98` 及 ≤2.39 短偏移同族布局），不再写死 hex
+            - 限定 `.text` 段且强制全局唯一命中；写入后全文件 SHA-256 复核，失败自动回滚
+            - 修复升级后旧 `.agybak` 还原回旧版二进制的问题（旧备份自动归档 `.agybak.stale-*`）
 
-            支持 Antigravity 2.41.1 / <=2.39。用法见 README.md。
+            ### 使用方法
+            双击 EXE 选 `1` 打补丁；选 `2` 还原。Antigravity 升级覆盖补丁后重新打一次即可。
+            详细说明与作用边界见仓库 `README.md`。
           files: artifacts/*
           generate_release_notes: true
