@@ -35,6 +35,15 @@ import sys
 import time
 from dataclasses import dataclass
 
+# Windows 管道重定向（如 GitHub Actions）默认可能使用 cp1252，中文输出需显式按 UTF-8 编码
+if sys.platform == "win32":
+    for _stream in (sys.stdout, sys.stderr):
+        if _stream is not None and hasattr(_stream, "reconfigure"):
+            try:
+                _stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
 BAK_EXT = ".agybak"
 FIX = b"\xc6\x40\x08\x01\x90\x90"  # 6 bytes: mov byte [rax+8],1 ; nop ; nop
 ORIG_HEAD = b"\x80\x78\x08\x00"     # cmp byte [rax+8],0
